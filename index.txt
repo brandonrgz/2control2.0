@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinanzaFlow CRM — Control Financiero & Ventas Local</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js para gráficos financieros -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+  <!-- Contenedor Toast / Mensajes del Sistema -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal de Confirmación Personalizado -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirmar acción</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">¿Estás seguro de continuar?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">Cancelar</button>
+        <button id="confirm-ok" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- PANTALLA DE INICIO DE SESIÓN PROFESIONAL                  -->
+  <!-- ========================================================= -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 relative overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-violet-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden fade-in relative z-10">
+      <!-- Columna Izquierda: Marca y Beneficios -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-7 sm:p-8 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-3 mb-8">
+            <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center border border-white/20">
+              <i data-lucide="wallet" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <span class="font-extrabold text-xl tracking-tight">Finanza<span class="text-indigo-200">Flow</span></span>
+              <span class="block text-[10px] uppercase tracking-widest text-indigo-200 font-semibold">Workspace Financiero</span>
+            </div>
+          </div>
+
+          <h2 class="text-2xl font-extrabold leading-snug mb-3">Control claro de tu negocio y tus finanzas personales.</h2>
+          <p class="text-xs sm:text-sm text-indigo-100/90 leading-relaxed mb-6">
+            Administra ventas, márgenes, tarjetas y recordatorios operativos sin mezclarlos con tus entradas y gastos personales.
+          </p>
+
+          <ul class="space-y-3 text-xs text-indigo-50">
+            <li class="flex items-center gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </span>
+              <span>Espacio personal separado para entradas y gastos</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </span>
+              <span>CRM de clientes, tarjetas de crédito y alertas</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </span>
+              <span>Respaldos instantáneos en JSON y CSV</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="mt-8 pt-4 border-t border-white/15 flex items-center justify-between text-[11px] text-indigo-200">
+          <span>Sesión protegida en navegador</span>
+          <span class="font-semibold">v2.1</span>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Formulario Login / Registro Inicial -->
+      <div class="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-center">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <span id="auth-mode-badge" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Acceso al Sistema</span>
+            <h1 id="auth-heading" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">Iniciar Sesión</h1>
+          </div>
+          <button type="button" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Cambiar tema">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+          </button>
+        </div>
+
+        <form id="login-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div id="auth-name-group" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nombre Completo</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="auth-name" placeholder="Ej. Brandon Rodríguez" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Correo Electrónico</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="email" id="auth-email" required placeholder="admin@finanzaflow.local" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Contraseña</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="password" id="auth-password" required placeholder="••••••••" class="w-full pl-10 pr-11 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" onclick="togglePasswordVisibility()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 absolute right-3.5 top-1/2 -translate-y-1/2" title="Mostrar/ocultar contraseña">
+                <i id="auth-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <label class="flex items-center gap-2 text-slate-600 dark:text-slate-300 cursor-pointer">
+              <input type="checkbox" id="auth-remember" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+              <span>Mantener sesión activa</span>
+            </label>
+            <button type="button" onclick="fillDemoCredentials()" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+              Usar credenciales demo
+            </button>
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Entrar al Panel</span>
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Demo: <strong class="text-slate-700 dark:text-slate-300">admin@finanzaflow.local</strong> / <strong class="text-slate-700 dark:text-slate-300">123456</strong></span>
+          <button type="button" onclick="switchAuthMode()" id="auth-toggle-mode-btn" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+            Configurar nueva cuenta
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LAYOUT PRINCIPAL DE LA APLICACIÓN                         -->
+  <!-- ========================================================= -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Overlay móvil para sidebar -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Barra Lateral (Sidebar) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0">
+      <div>
+        <!-- Logo -->
+        <div class="h-16 px-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">Finanza<span class="text-indigo-600 dark:text-indigo-400">Flow</span></span>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">LocalStorage CRM</span>
+            </div>
+          </div>
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Perfil de Usuario Activo -->
+        <div class="px-4 pt-3 pb-1">
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="user-avatar" class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">B</div>
+              <div class="min-w-0">
+                <p id="user-display-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">Usuario</p>
+                <p id="user-display-email" class="text-[10px] text-slate-500 truncate">usuario@correo.com</p>
+              </div>
+            </div>
+            <button onclick="logoutUser()" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition shrink-0" title="Cerrar sesión">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navegación -->
+        <nav class="p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-15.5rem)]">
+          <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span>Dashboard General</span>
+          </button>
+          <button onclick="navigate('sales')" data-nav="sales" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+            <span>Ventas y Ganancias</span>
+          </button>
+          <button onclick="navigate('expenses')" data-nav="expenses" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="receipt" class="w-5 h-5"></i>
+            <span>Control de Gastos</span>
+          </button>
+          <button onclick="navigate('personal')" data-nav="personal" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <div class="flex items-center gap-3">
+              <i data-lucide="user-check" class="w-5 h-5"></i>
+              <span>Finanzas Personales</span>
+            </div>
+            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300">Personal</span>
+          </button>
+          <button onclick="navigate('clients')" data-nav="clients" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="users" class="w-5 h-5"></i>
+            <span>Clientes (CRM)</span>
+          </button>
+          <button onclick="navigate('cards')" data-nav="cards" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
+            <span>Tarjetas de Crédito</span>
+          </button>
+          <button onclick="navigate('calendar')" data-nav="calendar" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <div class="flex items-center gap-3">
+              <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+              <span>Calendario y Alertas</span>
+            </div>
+            <span id="sidebar-badge" class="hidden px-2 py-0.5 text-xs font-bold rounded-full bg-rose-500 text-white">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Footer de Sidebar: Respaldos y Datos -->
+      <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2 bg-slate-50/70 dark:bg-slate-900/70">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">Respaldo Local</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportJSON()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-slate-700 dark:text-slate-200 shadow-2xs transition" title="Exportar JSON completo">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-500"></i> JSON
+          </button>
+          <button onclick="exportCSV()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 text-slate-700 dark:text-slate-200 shadow-2xs transition" title="Exportar Movimientos CSV">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-500"></i> CSV
+          </button>
+        </div>
+        <label class="flex items-center justify-center gap-1.5 w-full px-3 py-2 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 cursor-pointer transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar Respaldo JSON
+          <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Área de Contenido Principal -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Topbar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h1 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">Dashboard General</h1>
+            <p id="current-date-label" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Botón Datos Demo / Limpiar -->
+          <div class="relative" id="data-menu-wrapper">
+            <button onclick="toggleDropdown('data-dropdown')" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center gap-1.5 text-xs font-medium" title="Opciones de Datos">
+              <i data-lucide="database" class="w-4 h-4 text-indigo-500"></i>
+              <span class="hidden md:inline">Datos</span>
+            </button>
+            <div id="data-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-2 z-50 fade-in">
+              <button onclick="loadDemoDataConfirm()" class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i> Cargar datos de ejemplo
+              </button>
+              <button onclick="clearAllDataConfirm()" class="w-full px-4 py-2.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2">
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Borrar todos los datos
+              </button>
+            </div>
+          </div>
+
+          <!-- Centro de Notificaciones -->
+          <div class="relative" id="notif-wrapper">
+            <button onclick="toggleDropdown('notif-dropdown')" class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Notificaciones y Alertas">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span id="notif-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">0</span>
+            </button>
+
+            <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden fade-in">
+              <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/50">
+                <span class="font-bold text-sm">Centro de Alertas</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="requestBrowserNotifications()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition">
+                    Activar Push
+                  </button>
+                  <button onclick="sendTestNotification()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition">
+                    Probar
+                  </button>
+                </div>
+              </div>
+              <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></div>
+              <div class="p-2.5 bg-slate-50 dark:bg-slate-800/40 text-center border-t border-slate-100 dark:border-slate-800">
+                <button onclick="navigate('calendar'); toggleDropdown('notif-dropdown')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  Ver Calendario y Recordatorios →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toggle Modo Oscuro / Claro -->
+          <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Cambiar tema">
+            <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+            <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-amber-400"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Contenedor Dinámico de Vistas -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- 1. DASHBOARD GENERAL                                      -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="view-section space-y-6 fade-in">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ingresos Totales</span>
+                <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+                  <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-income" class="text-2xl font-extrabold text-slate-900 dark:text-white">$0.00</div>
+              <p id="kpi-income-sub" class="text-xs text-slate-500 mt-1">0 ventas registradas</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gastos Operativos</span>
+                <div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
+                  <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-expenses" class="text-2xl font-extrabold text-slate-900 dark:text-white">\$0.00</div>
+              <p id="kpi-expenses-sub" class="text-xs text-slate-500 mt-1">0 gastos registrados</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ganancia Neta</span>
+                <div class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
+                  <i data-lucide="wallet" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-net-profit" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">\$0.00</div>
+              <p id="kpi-profit-sub" class="text-xs text-slate-500 mt-1">Ventas - Costos - Gastos</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Deuda Tarjetas</span>
+                <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
+                  <i data-lucide="credit-card" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-card-debt" class="text-2xl font-extrabold text-slate-900 dark:text-white">\$0.00</div>
+              <p id="kpi-card-sub" class="text-xs text-slate-500 mt-1">0% de línea utilizada</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs sm:col-span-2 xl:col-span-1">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recordatorios</span>
+                <div class="p-2 rounded-xl bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400">
+                  <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-reminders" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</div>
+              <p id="kpi-reminders-sub" class="text-xs text-slate-500 mt-1">Pendientes activos</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Flujo Financiero Mensual</h2>
+                  <p class="text-xs text-slate-500">Comparativa de Ingresos, Gastos y Ganancia Neta</p>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="navigate('sales')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">+ Nueva Venta</button>
+                  <button onclick="navigate('expenses')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">+ Gasto</button>
+                </div>
+              </div>
+              <div class="relative h-72 w-full">
+                <canvas id="monthlyChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col">
+              <div class="mb-4">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Distribución de Gastos</h2>
+                <p class="text-xs text-slate-500">Por categoría registrada</p>
+              </div>
+              <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+                <canvas id="expensesDoughnutChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-base">Próximos Vencimientos y Recordatorios</h3>
+                <button onclick="navigate('calendar')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Ver todo</button>
+              </div>
+              <div id="dash-upcoming-list" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-base">Últimas Ventas con Margen</h3>
+                <button onclick="navigate('sales')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Ir a Ventas</button>
+              </div>
+              <div id="dash-recent-sales" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. VENTAS (CON COSTO Y GANANCIA)                          -->
+        <!-- ========================================================= -->
+        <section id="view-sales" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h2 class="text-lg font-bold">Registrar Nueva Venta</h2>
+                <p class="text-xs text-slate-500">Calcula automáticamente la ganancia bruta y margen porcentual</p>
+              </div>
+              <div class="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-4 py-2 rounded-xl">
+                <div>
+                  <span class="block text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">Ganancia Estimada</span>
+                  <div class="flex items-baseline gap-2">
+                    <span id="sale-preview-profit" class="text-base font-extrabold text-emerald-700 dark:text-emerald-300">\$0.00</span>
+                    <span id="sale-preview-margin" class="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-200/70 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">0%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <form id="sale-form" onsubmit="handleAddSale(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Cliente (Selecciona o escribe nuevo)</label>
+                <input list="clients-datalist" id="sale-client" required placeholder="Ej. María González" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <datalist id="clients-datalist"></datalist>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Producto / Servicio</label>
+                <input type="text" id="sale-product" required placeholder="Ej. Diseño Web Corporativo" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Precio de Venta (\$)</label>
+                <input type="number" step="0.01" min="0" id="sale-price" required oninput="updateSalePreview()" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Costo (\$)</label>
+                <input type="number" step="0.01" min="0" id="sale-cost" required oninput="updateSalePreview()" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Método de Pago</label>
+                <select id="sale-payment" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Transferencia">Transferencia Bancaria</option>
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Tarjeta de Crédito">Tarjeta de Crédito / Débito</option>
+                  <option value="PayPal / Stripe">PayPal / Stripe</option>
+                </select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Fecha de Venta</label>
+                <input type="date" id="sale-date" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div class="lg:col-span-2 flex items-end">
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i> Registrar Venta
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 class="font-bold text-base">Historial de Ventas</h3>
+              <div class="flex flex-wrap gap-2">
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="sales-search" oninput="renderSales()" placeholder="Buscar cliente o producto..." class="pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <select id="sales-filter-method" onchange="renderSales()" class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <option value="">Todos los métodos</option>
+                  <option value="Transferencia">Transferencia</option>
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Tarjeta de Crédito">Tarjeta de Crédito</option>
+                  <option value="PayPal / Stripe">PayPal / Stripe</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th
